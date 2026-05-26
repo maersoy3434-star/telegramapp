@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MüzikBot</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050508;
+  --s1: #0d0d14;
+  --s2: #13131e;
+  --card: #181826;
+  --border: #252535;
+  --accent: #7c5cfc;
+  --pink: #fc5c8a;
+  --green: #5cfca0;
+  --yellow: #fcda5c;
+  --text: #f0f0ff;
+  --muted: #5a5a7a;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;display:flex;flex-direction:column}
+
+/* BG ORBS */
+.orb{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0}
+.orb1{width:300px;height:300px;background:rgba(124,92,252,0.15);top:-100px;right:-100px}
+.orb2{width:250px;height:250px;background:rgba(252,92,138,0.1);bottom:100px;left:-80px}
+
+/* HEADER */
+header{position:relative;z-index:10;padding:16px 16px 0;flex-shrink:0}
+.header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.logo span{color:var(--accent)}
+.now-playing-pill{display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--muted)}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+
+/* SEARCH */
+.search-wrap{position:relative;margin-bottom:14px}
+.search-input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:11px 16px 11px 42px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--muted)}
+.search-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+
+/* MOOD TABS */
+.mood-scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.mood-scroll::-webkit-scrollbar{display:none}
+.mood-tab{flex-shrink:0;padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.mood-tab.active{background:var(--accent);border-color:var(--accent);color:white}
+
+/* MAIN SCROLL */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 16px 90px;position:relative;z-index:5;scrollbar-width:none}
+.main::-webkit-scrollbar{display:none}
+
+/* SECTION */
+.sec-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+
+/* FEATURED CARD */
+.featured-card{border-radius:20px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden;cursor:pointer;transition:transform .2s}
+.featured-card:active{transform:scale(0.97)}
+.fc-bg{position:absolute;inset:0;opacity:0.15}
+.fc-content{position:relative;z-index:2}
+.fc-genre{font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;font-weight:500}
+.fc-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;line-height:1.1;margin-bottom:4px}
+.fc-artist{font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:16px}
+.fc-row{display:flex;align-items:center;gap:10px}
+.play-btn{width:44px;height:44px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:transform .15s;flex-shrink:0}
+.play-btn:active{transform:scale(0.9)}
+.fc-meta{font-size:11px;color:rgba(255,255,255,0.5)}
+
+/* HORIZONTAL SCROLL */
+.h-scroll{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.h-scroll::-webkit-scrollbar{display:none}
+
+/* ARTIST CARD */
+.artist-card{flex-shrink:0;width:110px;cursor:pointer;transition:transform .15s}
+.artist-card:active{transform:scale(0.95)}
+.artist-img{width:110px;height:110px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:8px;position:relative;overflow:hidden}
+.artist-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist-genre{font-size:10px;color:var(--muted)}
+
+/* SONG LIST */
+.song-list{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.song-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer;transition:all .15s;border:1px solid transparent}
+.song-item:active{background:rgba(124,92,252,0.1);border-color:var(--accent)}
+.song-num{width:20px;font-size:12px;color:var(--muted);text-align:center;flex-shrink:0}
+.song-thumb{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.song-info{flex:1;min-width:0}
+.song-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.song-artist{font-size:11px;color:var(--muted)}
+.song-dur{font-size:11px;color:var(--muted);flex-shrink:0}
+.song-like{font-size:16px;flex-shrink:0;transition:transform .15s}
+.song-like:active{transform:scale(1.3)}
+
+/* BOTTOM NAV */
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(5,5,8,0.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:8px 0 20px;z-index:100}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;cursor:pointer;transition:all .15s}
+.nav-ico{font-size:20px;transition:transform .15s}
+.nav-lbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.nav-btn.active .nav-lbl{color:var(--accent)}
+.nav-btn.active .nav-ico{transform:scale(1.1)}
+
+/* PLAYER SHEET */
+.player{position:fixed;bottom:-100%;left:0;right:0;background:var(--s1);border-radius:28px 28px 0 0;border-top:1px solid var(--border);padding:20px 20px 40px;z-index:200;transition:bottom .4s cubic-bezier(.4,0,.2,1);max-height:85vh;overflow-y:auto}
+.player.open{bottom:0}
+.p-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 24px}
+.p-cover{width:180px;height:180px;border-radius:24px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:80px}
+.p-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;text-align:center;margin-bottom:4px}
+.p-artist{font-size:13px;color:var(--muted);text-align:center;margin-bottom:24px}
+.p-progress{height:4px;background:var(--border);border-radius:2px;margin-bottom:8px;position:relative;cursor:pointer}
+.p-bar{height:100%;width:35%;background:linear-gradient(90deg,var(--accent),var(--pink));border-radius:2px;transition:width .1s}
+.p-times{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:24px}
+.p-controls{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:24px}
+.ctrl-btn{font-size:22px;cursor:pointer;transition:transform .15s;background:none;border:none;color:var(--text)}
+.ctrl-btn:active{transform:scale(0.85)}
+.ctrl-play{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--pink));border:none;font-size:24px;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:0 8px 24px rgba(124,92,252,0.4)}
+.ctrl-play:active{transform:scale(0.92)}
+
+/* OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:150;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.show{opacity:1;pointer-events:all}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.song-item{animation:fadeUp .3s ease both}
+.song-item:nth-child(1){animation-delay:.05s}
+.song-item:nth-child(2){animation-delay:.1s}
+.song-item:nth-child(3){animation-delay:.15s}
+.song-item:nth-child(4){animation-delay:.2s}
+.song-item:nth-child(5){animation-delay:.25s}
+
+/* GRADIENT HELPERS */
+.g-purple{background:linear-gradient(135deg,#1a0f3d,#3d1a5c)}
+.g-pink{background:linear-gradient(135deg,#3d0f28,#5c1a40)}
+.g-green{background:linear-gradient(135deg,#0f3d1a,#1a5c2d)}
+.g-yellow{background:linear-gradient(135deg,#3d2e0f,#5c451a)}
+.g-blue{background:linear-gradient(135deg,#0f1f3d,#1a2d5c)}
+.g-red{background:linear-gradient(135deg,#3d0f0f,#5c1a1a)}
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-row">
+    <div class="logo">müzik<span>bot</span></div>
+    <div class="now-playing-pill">
+      <div class="pulse"></div>
+      <span>çalıyor</span>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-ico">🔍</span>
+    <input class="search-input" type="text" placeholder="Şarkı, sanatçı, tür ara..." id="searchInput">
+  </div>
+  <div class="mood-scroll" id="moodScroll">
+    <button class="mood-tab active" onclick="setMood(this,'all')">✨ Hepsi</button>
+    <button class="mood-tab" onclick="setMood(this,'mutlu')">😄 Mutlu</button>
+    <button class="mood-tab" onclick="setMood(this,'huzunlu')">🌧 Hüzünlü</button>
+    <button class="mood-tab" onclick="setMood(this,'enerjik')">⚡ Enerjik</button>
+    <button class="mood-tab" onclick="setMood(this,'sakin')">🌙 Sakin</button>
+    <button class="mood-tab" onclick="setMood(this,'romantik')">❤️ Romantik</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main" id="mainScroll">
+
+  <!-- FEATURED -->
+  <div style="margin-bottom:20px;margin-top:16px">
+    <div class="sec-title">öne çıkan</div>
+    <div class="featured-card g-purple" onclick="openPlayer(0)">
+      <div class="fc-bg" style="background:radial-gradient(circle at 70% 50%,#7c5cfc,transparent)"></div>
+      <div class="fc-content">
+        <div class="fc-genre" style="color:#a08aff">🎸 Alternative Rock</div>
+        <div class="fc-title">Bohemian Rhapsody</div>
+        <div class="fc-artist">Queen · 1975</div>
+        <div class="fc-row">
+          <button class="play-btn" style="background:linear-gradient(135deg,#7c5cfc,#fc5c8a)">▶</button>
+          <div class="fc-meta">5:55 · 2.1B dinlenme</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARTISTS -->
+  <div style="margin-bottom:20px">
+    <div class="sec-title">popüler sanatçılar</div>
+    <div class="h-scroll">
+      <div class="artist-card" onclick="openPlayer(1)">
+        <div class="artist-img g-pink">🎤</div>
+        <div class="artist-name">The Weeknd</div>
+        <div class="artist-genre">R&B · Pop</div>
+      </div>
+      <div class="artist-card" onclick="openPlayer(2)">
+        <div class="artist-img g-blue">🎹</div>
+        <div class="artist-name">Coldplay</div>
+        <div class="artist-genre">Alternative</div>
+      </div>
+      <div class="artist-card" onclick="openPlayer(3)">
+        <div class="artist-img g-green">🎵</div>
+        <div class="artist-name">Daft Punk</div>
+        <div class="artist-genre">Electronic</div>
+      </div>
+      <div class="artist-card" onclick="openPlayer(4)">
+        <div class="artist-img g-yellow">🎸</div>
+        <div class="artist-name">Radiohead</div>
+        <div class="artist-genre">Art Rock</div>
+      </div>
+      <div class="artist-card" onclick="openPlayer(5)">
+        <div class="artist-img g-red">🎶</div>
+        <div class="artist-name">Sezen Aksu</div>
+        <div class="artist-genre">Türk Pop</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONGS -->
+  <div>
+    <div class="sec-title" id="listTitle">sana özel</div>
+    <div class="song-list" id="songList"></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav>
+  <div class="nav-btn active" onclick="switchNav(this)">
+    <div class="nav-ico">🏠</div>
+    <div class="nav-lbl">Ana</div>
+  </div>
+  <div class="nav-btn" onclick="switchNav(this)">
+    <div class="nav-ico">🔥</div>
+    <div class="nav-lbl">Trend</div>
+  </div>
+  <div class="nav-btn" onclick="switchNav(this)">
+    <div class="nav-ico">❤️</div>
+    <div class="nav-lbl">Favori</div>
+  </div>
+  <div class="nav-btn" onclick="switchNav(this)">
+    <div class="nav-ico">👤</div>
+    <div class="nav-lbl">Profil</div>
+  </div>
+</nav>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closePlayer()"></div>
+
+<!-- PLAYER -->
+<div class="player" id="player">
+  <div class="p-handle" onclick="closePlayer()"></div>
+  <div class="p-cover" id="pCover"></div>
+  <div class="p-title" id="pTitle"></div>
+  <div class="p-artist" id="pArtist"></div>
+  <div class="p-progress" onclick="seekProgress(event)">
+    <div class="p-bar" id="pBar"></div>
+  </div>
+  <div class="p-times"><span id="pCurrent">1:22</span><span id="pDur">3:45</span></div>
+  <div class="p-controls">
+    <button class="ctrl-btn" onclick="prevSong()">⏮</button>
+    <button class="ctrl-btn" onclick="shuffleSong()">🔀</button>
+    <button class="ctrl-play" id="playBtn" onclick="togglePlay()">▶</button>
+    <button class="ctrl-btn" onclick="repeatSong()">🔁</button>
+    <button class="ctrl-btn" onclick="nextSong()">⏭</button>
+  </div>
+</div>
+
+<script>
+const songs = [
+  {emoji:'🎸',grad:'g-purple',title:'Bohemian Rhapsody',artist:'Queen',dur:'5:55',mood:'mutlu',genre:'rock'},
+  {emoji:'🌙',grad:'g-pink',title:'Blinding Lights',artist:'The Weeknd',dur:'3:20',mood:'enerjik',genre:'pop'},
+  {emoji:'🎹',grad:'g-blue',title:'The Scientist',artist:'Coldplay',dur:'5:09',mood:'huzunlu',genre:'alternative'},
+  {emoji:'🤖',grad:'g-green',title:'Get Lucky',artist:'Daft Punk',dur:'4:07',mood:'mutlu',genre:'electronic'},
+  {emoji:'🌧',grad:'g-purple',title:'Creep',artist:'Radiohead',dur:'3:58',mood:'huzunlu',genre:'rock'},
+  {emoji:'❤️',grad:'g-red',title:'Tamam mı',artist:'Sezen Aksu',dur:'3:42',mood:'romantik',genre:'türkçe'},
+  {emoji:'⚡',grad:'g-yellow',title:'Thunderstruck',artist:'AC/DC',dur:'4:52',mood:'enerjik',genre:'rock'},
+  {emoji:'🌙',grad:'g-blue',title:'Comptine d\'un autre été',artist:'Yann Tiersen',dur:'2:38',mood:'sakin',genre:'classical'},
+  {emoji:'🎵',grad:'g-green',title:'Shape of You',artist:'Ed Sheeran',dur:'3:54',mood:'mutlu',genre:'pop'},
+  {emoji:'💜',grad:'g-purple',title:'Purple Rain',artist:'Prince',dur:'8:41',mood:'romantik',genre:'rock'},
+];
+
+let currentIdx = 0;
+let isPlaying = false;
+let currentMood = 'all';
+let progressInterval = null;
+let progressVal = 35;
+let liked = new Set();
+
+function renderSongs(list){
+  const c = document.getElementById('songList');
+  c.innerHTML = '';
+  list.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'song-item';
+    el.style.animationDelay = (i*0.05)+'s';
+    const isLiked = liked.has(i);
+    el.innerHTML = `
+      <span class="song-num">${i+1}</span>
+      <div class="song-thumb ${s.grad}">${s.emoji}</div>
+      <div class="song-info">
+        <div class="song-title">${s.title}</div>
+        <div class="song-artist">${s.artist}</div>
+      </div>
+      <span class="song-dur">${s.dur}</span>
+      <span class="song-like" onclick="toggleLike(event,${i})">${isLiked?'❤️':'🤍'}</span>
+    `;
+    el.onclick = (e)=>{if(!e.target.classList.contains('song-like')) openPlayer(i)};
+    c.appendChild(el);
+  });
+}
+
+function toggleLike(e, idx){
+  e.stopPropagation();
+  if(liked.has(idx)) liked.delete(idx); else liked.add(idx);
+  const allLikes = document.querySelectorAll('.song-like');
+  // re-render to update
+  const currentList = currentMood==='all' ? songs : songs.filter(s=>s.mood===currentMood);
+  renderSongs(currentList);
+}
+
+function setMood(btn, mood){
+  document.querySelectorAll('.mood-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMood = mood;
+  const filtered = mood==='all' ? songs : songs.filter(s=>s.mood===mood);
+  document.getElementById('listTitle').textContent = mood==='all' ? 'sana özel' : mood+' şarkılar';
+  renderSongs(filtered);
+}
+
+function openPlayer(idx){
+  currentIdx = idx;
+  const s = songs[idx];
+  document.getElementById('pCover').className = 'p-cover ' + s.grad;
+  document.getElementById('pCover').textContent = s.emoji;
+  document.getElementById('pTitle').textContent = s.title;
+  document.getElementById('pArtist').textContent = s.artist;
+  document.getElementById('pDur').textContent = s.dur;
+  document.getElementById('player').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+  startProgress();
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏸';
+}
+
+function closePlayer(){
+  document.getElementById('player').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+  stopProgress();
+}
+
+function togglePlay(){
+  isPlaying = !isPlaying;
+  document.getElementById('playBtn').textContent = isPlaying ? '⏸' : '▶';
+  if(isPlaying) startProgress(); else stopProgress();
+}
+
+function startProgress(){
+  stopProgress();
+  progressInterval = setInterval(()=>{
+    progressVal = (progressVal+0.2)%100;
+    document.getElementById('pBar').style.width = progressVal+'%';
+    const total = 225;
+    const cur = Math.floor(total * progressVal/100);
+    document.getElementById('pCurrent').textContent = Math.floor(cur/60)+':'+(cur%60).toString().padStart(2,'0');
+  },100);
+}
+
+function stopProgress(){ clearInterval(progressInterval); }
+
+function seekProgress(e){
+  const rect = e.currentTarget.getBoundingClientRect();
+  progressVal = ((e.clientX-rect.left)/rect.width)*100;
+  document.getElementById('pBar').style.width = progressVal+'%';
+}
+
+function nextSong(){ openPlayer((currentIdx+1)%songs.length); }
+function prevSong(){ openPlayer((currentIdx-1+songs.length)%songs.length); }
+function shuffleSong(){ openPlayer(Math.floor(Math.random()*songs.length)); }
+function repeatSong(){ progressVal=0; }
+
+function switchNav(el){
+  document.querySelectorAll('.nav-btn').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// SEARCH
+document.getElementById('searchInput').addEventListener('input',e=>{
+  const q = e.target.value.toLowerCase();
+  const filtered = q ? songs.filter(s=>s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q)) : (currentMood==='all'?songs:songs.filter(s=>s.mood===currentMood));
+  renderSongs(filtered);
+});
+
+renderSongs(songs);
+</script>
+</body>
+</html>
